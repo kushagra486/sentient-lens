@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SENTIENT_LENS — Open Source Object Intelligence</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wght@100;300;400;600;800;900&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+<style>
+  .material-symbols-outlined{font-variation-settings:'FILL' 0,'wght' 300,'GRAD' 0,'opsz' 24}
+  .glass-panel{background:rgba(10,10,10,0.55);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px)}
+  .mesh-gradient-bg{background:radial-gradient(ellipse 80% 60% at 0% 0%,rgba(0,238,252,0.04) 0%,transparent 60%),radial-gradient(ellipse 60% 50% at 100% 100%,rgba(47,248,1,0.03) 0%,transparent 50%),radial-gradient(circle at 50% 50%,#111118 0%,#09090b 100%);background-color:#09090b}
+  ::-webkit-scrollbar{width:3px;height:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#1f1f2e;border-radius:10px}::-webkit-scrollbar-thumb:hover{background:#8ff5ff}
+  #boot-screen{background:#050508;transition:opacity .6s ease,visibility .6s ease}
+  #boot-screen.dismissed{opacity:0;visibility:hidden;pointer-events:none}
+  @keyframes bootScan{0%,100%{transform:translateY(-40px);opacity:.3}50%{transform:translateY(40px);opacity:1}}
+  @keyframes bootBar{0%{width:0}25%{width:30%}55%{width:62%}80%{width:88%}100%{width:100%}}
+  .boot-scanline{animation:bootScan 2s ease-in-out infinite}.boot-fill{animation:bootBar 2.6s ease-in-out forwards}
+  #detection-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+  #video-feed{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  @keyframes vPulse{0%,100%{height:4px}50%{height:22px}}
+  .voice-active .v-bar{animation:vPulse .35s ease-in-out infinite alternate}
+  .v-bar:nth-child(1){animation-delay:0s}.v-bar:nth-child(2){animation-delay:.07s}.v-bar:nth-child(3){animation-delay:.14s}.v-bar:nth-child(4){animation-delay:.07s}.v-bar:nth-child(5){animation-delay:0s}
+  @keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,50,70,.4)}50%{box-shadow:0 0 0 10px rgba(255,50,70,0)}}
+  .mic-recording{animation:micPulse 1s ease-in-out infinite}
+  @keyframes logSlide{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}.log-anim{animation:logSlide .3s ease forwards}
+  @keyframes statFlash{0%,100%{box-shadow:none}50%{box-shadow:0 0 20px rgba(143,245,255,.15);border-color:rgba(143,245,255,.3)}}.stat-flash{animation:statFlash .6s ease}
+  @keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}.msg-anim{animation:msgIn .35s ease forwards}
+  body::after{content:'';position:fixed;inset:0;z-index:9998;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");opacity:.5}
+  @media(max-width:1024px){#side-nav{transform:translateX(-100%)}#side-nav.open{transform:translateX(0)}#main-content{margin-left:0!important}}
+</style>
+<script>
+  tailwind.config={darkMode:"class",theme:{extend:{colors:{"primary":"#8ff5ff","primary-dim":"#00deec","primary-container":"#00eefc","secondary":"#2ff801","secondary-dim":"#2be800","secondary-container":"#106e00","tertiary":"#ffd16f","tertiary-dim":"#eeb200","tertiary-container":"#ffbf00","error":"#ff716c","error-dim":"#d7383b","surface":"#09090b","surface-dim":"#09090b","surface-bright":"#2c2c2c","surface-container":"#111118","surface-container-low":"#0d0d12","surface-container-high":"#1a1a24","surface-container-highest":"#222230","on-surface":"#eeeef4","on-surface-variant":"#a0a0b0","outline":"#555568","outline-variant":"#333345","on-primary":"#003d42","on-secondary":"#0b5800","on-tertiary":"#614700","on-error":"#490006"},fontFamily:{"headline":["Anybody","sans-serif"],"body":["DM Sans","sans-serif"],"mono":["ui-monospace","SFMono-Regular","monospace"]},borderRadius:{"DEFAULT":"0.75rem","lg":"1.25rem","xl":"2rem","full":"9999px"}}}};
+</script>
+</head>
+<body class="mesh-gradient-bg min-h-screen text-on-surface font-body selection:bg-primary/30 overflow-hidden">
+
+<!-- ===== BOOT ===== -->
+<div id="boot-screen" class="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-10">
+  <div class="text-center">
+    <div class="relative w-20 h-20 mx-auto mb-6">
+      <svg viewBox="0 0 80 80" class="w-full h-full">
+        <circle cx="40" cy="40" r="34" fill="none" stroke="#8ff5ff" stroke-width="1" stroke-dasharray="4 6" opacity="0.3"><animateTransform attributeName="transform" type="rotate" values="0 40 40;360 40 40" dur="8s" repeatCount="indefinite"/></circle>
+        <circle cx="40" cy="40" r="24" fill="none" stroke="#8ff5ff" stroke-width="1.5" opacity="0.6"/>
+        <circle cx="40" cy="40" r="10" fill="#8ff5ff" opacity="0.8"><animate attributeName="r" values="10;7;10" dur="1.5s" repeatCount="indefinite"/></circle>
+        <circle cx="40" cy="40" r="4" fill="#050508"/>
+        <line x1="6" y1="40" x2="14" y2="40" stroke="#8ff5ff" stroke-width="1" class="boot-scanline"/>
+        <line x1="66" y1="40" x2="74" y2="40" stroke="#8ff5ff" stroke-width="1" class="boot-scanline"/>
+      </svg>
+    </div>
+    <h1 class="font-headline text-3xl font-black tracking-[0.3em] text-primary drop-shadow-[0_0_30px_rgba(143,245,255,0.25)]">SENTIENT_LENS</h1>
+    <p class="font-headline text-[10px] tracking-[0.25em] text-primary/30 mt-2 uppercase">Open Source • Serverless • Free</p>
+  </div>
+  <div class="w-64 text-center">
+    <div class="h-[2px] bg-outline-variant/20 rounded-full overflow-hidden mb-3"><div class="h-full bg-gradient-to-r from-primary to-secondary rounded-full boot-fill"></div></div>
+    <p id="boot-status" class="font-mono text-[10px] text-primary/40 tracking-wider">LOADING_NEURAL_CORE...</p>
+  </div>
+</div>
+
+<!-- ===== TOP BAR ===== -->
+<header class="fixed top-0 w-full z-50 flex justify-between items-center px-6 py-3.5 bg-black/50 backdrop-blur-2xl border-b border-outline-variant/8">
+  <div class="flex items-center gap-4">
+    <button id="btn-menu" class="lg:hidden material-symbols-outlined text-primary/60 hover:text-primary text-xl">menu</button>
+    <div class="flex items-center gap-2">
+      <div class="w-2 h-2 rounded-full bg-primary shadow-[0_0_8px_rgba(143,245,255,0.5)]"></div>
+      <span class="text-lg font-black tracking-[0.15em] text-primary drop-shadow-[0_0_6px_rgba(143,245,255,0.3)] font-headline">SENTIENT_LENS</span>
+    </div>
+    <div class="h-4 w-px bg-outline-variant/15 hidden md:block"></div>
+    <div class="hidden md:flex items-center gap-2">
+      <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container border border-outline-variant/10">
+        <span class="w-1.5 h-1.5 rounded-full bg-outline" id="status-dot"></span>
+        <span class="font-headline text-[9px] tracking-[0.15em] text-primary/40" id="status-label">STANDBY</span>
+      </div>
+      <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container border border-outline-variant/10">
+        <span class="w-1.5 h-1.5 rounded-full bg-secondary shadow-[0_0_4px_rgba(47,248,1,0.5)]"></span>
+        <span class="font-headline text-[8px] tracking-[0.1em] text-secondary/50">IndexedDB</span>
+      </div>
+    </div>
+  </div>
+  <div class="flex items-center gap-3">
+    <div id="voice-bars" class="flex items-center gap-[2px] h-5 mr-2">
+      <span class="v-bar w-[3px] h-1 bg-secondary rounded-full transition-all"></span>
+      <span class="v-bar w-[3px] h-1 bg-secondary rounded-full transition-all"></span>
+      <span class="v-bar w-[3px] h-1 bg-secondary rounded-full transition-all"></span>
+      <span class="v-bar w-[3px] h-1 bg-secondary rounded-full transition-all"></span>
+      <span class="v-bar w-[3px] h-1 bg-secondary rounded-full transition-all"></span>
+    </div>
+    <span class="px-2 py-0.5 rounded bg-secondary/10 text-secondary font-mono text-[8px] tracking-wider hidden md:block">FOSS</span>
+    <button id="btn-settings" class="material-symbols-outlined text-primary/40 hover:text-primary text-lg transition-colors cursor-pointer">tune</button>
+  </div>
+</header>
+
+<!-- ===== SIDE NAV ===== -->
+<aside id="side-nav" class="fixed left-0 top-[52px] w-56 z-40 flex flex-col p-3 gap-4 bg-black/50 backdrop-blur-2xl border-r border-outline-variant/8 h-[calc(100vh-52px)] transition-transform duration-300">
+  <div class="px-3 py-2 border-b border-outline-variant/8">
+    <p class="font-headline text-[9px] font-light text-primary/25 tracking-[0.2em]">SERVERLESS V3.1</p>
+  </div>
+  <nav class="flex flex-col gap-0.5 flex-1">
+    <a href="#" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all text-on-surface-variant/50 hover:bg-surface-container-high hover:text-secondary font-headline text-[11px] tracking-wider"><span class="material-symbols-outlined text-base">visibility</span>VISION_PORTAL</a>
+    <a href="#" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all text-on-surface-variant/50 hover:bg-surface-container-high hover:text-secondary font-headline text-[11px] tracking-wider"><span class="material-symbols-outlined text-base">graphic_eq</span>VOICE_PULSE</a>
+    <a href="#" class="nav-link active flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all bg-primary/8 text-primary border-r-2 border-primary font-headline text-[11px] tracking-wider"><span class="material-symbols-outlined text-base">database</span>DATA_VAULT</a>
+    <a href="#" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all text-on-surface-variant/50 hover:bg-surface-container-high hover:text-secondary font-headline text-[11px] tracking-wider"><span class="material-symbols-outlined text-base">terminal</span>SYSTEM_LOG</a>
+  </nav>
+  <div class="px-3 py-2 border-t border-outline-variant/8 space-y-1.5">
+    <p class="font-headline text-[8px] text-primary/20 tracking-wider">STACK — NO BACKEND</p>
+    <div class="flex flex-wrap gap-1">
+      <span class="px-1.5 py-0.5 rounded bg-surface-container-high text-[7px] font-mono text-primary/30">TensorFlow.js</span>
+      <span class="px-1.5 py-0.5 rounded bg-surface-container-high text-[7px] font-mono text-primary/30">COCO-SSD</span>
+      <span class="px-1.5 py-0.5 rounded bg-surface-container-high text-[7px] font-mono text-primary/30">IndexedDB</span>
+      <span class="px-1.5 py-0.5 rounded bg-surface-container-high text-[7px] font-mono text-primary/30">WebSpeech</span>
+      <span class="px-1.5 py-0.5 rounded bg-secondary/10 text-[7px] font-mono text-secondary/40">$0 cost</span>
+    </div>
+  </div>
+  <div class="border-t border-outline-variant/8 pt-3 flex flex-col gap-2">
+    <button id="btn-init-scan" class="w-full py-2.5 rounded-lg bg-primary text-on-primary font-headline text-[10px] font-bold tracking-[0.2em] hover:brightness-110 active:scale-[0.97] transition-all">INITIALIZE_SCAN</button>
+    <button id="btn-stop-scan" class="w-full py-2.5 rounded-lg bg-error/15 text-error/70 font-headline text-[10px] tracking-[0.15em] hover:bg-error/25 hover:text-error transition-all hidden"><span class="material-symbols-outlined text-xs align-middle mr-1">stop_circle</span>TERMINATE</button>
+    <button id="btn-export" class="w-full py-2 rounded-lg bg-surface-container-high border border-outline-variant/10 text-on-surface-variant/40 font-headline text-[9px] tracking-[0.12em] hover:text-primary hover:border-primary/20 transition-all"><span class="material-symbols-outlined text-xs align-middle mr-1">download</span>EXPORT_DATA</button>
+  </div>
+</aside>
+
+<!-- ===== MAIN ===== -->
+<main id="main-content" class="ml-56 pt-[52px] h-screen overflow-hidden">
+  <div class="p-5 h-full">
+    <div class="grid grid-cols-12 gap-4 h-full" style="grid-template-rows:auto 1fr 1fr auto">
+
+      <!-- Search -->
+      <div class="col-span-12 relative group">
+        <div class="absolute inset-y-0 left-4 flex items-center pointer-events-none"><span class="material-symbols-outlined text-primary/40 group-focus-within:text-primary transition-colors text-lg">search</span></div>
+        <input id="search-input" type="text" placeholder="QUERY_ARCHIVE: [ENTITY_TYPE] > [KEYWORD]..." class="w-full bg-surface-container/60 border border-outline-variant/8 focus:border-primary/30 focus:ring-0 rounded-lg pl-12 pr-4 py-3 text-sm font-headline tracking-wider text-primary placeholder:text-primary/15 backdrop-blur-md transition-all"/>
+        <div class="absolute right-3 top-1/2 -translate-y-1/2 flex gap-1.5">
+          <button class="filter-tab px-2.5 py-1 bg-surface-container-high rounded-md border border-primary/20 text-[9px] font-headline tracking-[0.12em] cursor-pointer" data-filter="all"><span class="text-primary/60">ALL</span></button>
+          <button class="filter-tab px-2.5 py-1 bg-surface-container-high rounded-md border border-outline-variant/15 text-[9px] font-headline tracking-[0.12em] cursor-pointer hover:border-secondary/30" data-filter="human"><span class="text-secondary/60">HUMAN</span></button>
+          <button class="filter-tab px-2.5 py-1 bg-surface-container-high rounded-md border border-outline-variant/15 text-[9px] font-headline tracking-[0.12em] cursor-pointer hover:border-tertiary/30" data-filter="pet"><span class="text-tertiary/60">ANIMAL</span></button>
+          <button class="filter-tab px-2.5 py-1 bg-surface-container-high rounded-md border border-outline-variant/15 text-[9px] font-headline tracking-[0.12em] cursor-pointer hover:border-error/30" data-filter="vehicle"><span class="text-error/60">VEHICLE</span></button>
+        </div>
+      </div>
+
+      <!-- VISION PORTAL -->
+      <div class="col-span-8 row-span-1 glass-panel rounded-lg relative overflow-hidden border border-outline-variant/6 min-h-[280px]">
+        <div class="absolute top-0 left-0 right-0 flex justify-between items-center px-4 py-2.5 z-10 bg-gradient-to-b from-black/60 to-transparent">
+          <div class="flex items-center gap-2"><span class="material-symbols-outlined text-primary text-base">videocam</span><h3 class="font-headline text-[10px] font-bold tracking-[0.2em]">VISION_PORTAL</h3></div>
+          <div class="flex items-center gap-3"><span id="fps-badge" class="font-mono text-[9px] text-primary/40 bg-black/40 px-2 py-0.5 rounded">— FPS</span><button id="btn-cam-toggle" class="material-symbols-outlined text-primary/50 hover:text-primary text-base cursor-pointer transition-colors">videocam</button></div>
+        </div>
+        <video id="video-feed" autoplay playsinline muted class="hidden"></video>
+        <canvas id="detection-canvas" class="hidden"></canvas>
+        <div id="feed-overlay" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 cursor-pointer z-5 transition-opacity">
+          <span class="material-symbols-outlined text-primary/20 text-5xl">linked_camera</span>
+          <p class="font-headline text-[11px] text-primary/25 tracking-[0.15em]">TAP_TO_ACTIVATE_FEED</p>
+          <p class="font-mono text-[8px] text-primary/10 mt-1">TensorFlow.js COCO-SSD — runs in your browser, no server</p>
+        </div>
+        <div class="absolute top-3 left-3 w-5 h-5 border-t-2 border-l-2 border-primary/0 z-10 transition-all duration-500" id="hud-tl"></div>
+        <div class="absolute top-3 right-3 w-5 h-5 border-t-2 border-r-2 border-primary/0 z-10 transition-all duration-500" id="hud-tr"></div>
+        <div class="absolute bottom-3 left-3 w-5 h-5 border-b-2 border-l-2 border-primary/0 z-10 transition-all duration-500" id="hud-bl"></div>
+        <div class="absolute bottom-3 right-3 w-5 h-5 border-b-2 border-r-2 border-primary/0 z-10 transition-all duration-500" id="hud-br"></div>
+        <div class="absolute bottom-0 left-0 right-0 flex justify-between items-end px-4 py-3 z-10 bg-gradient-to-t from-black/70 to-transparent">
+          <div class="flex gap-6">
+            <div id="stat-humans" class="transition-all rounded-md px-2 py-1"><p class="text-[8px] font-headline text-secondary/50 tracking-wider">HUMANS</p><p class="text-xl font-headline font-black text-secondary" id="count-humans">0</p></div>
+            <div id="stat-pets" class="transition-all rounded-md px-2 py-1"><p class="text-[8px] font-headline text-tertiary/50 tracking-wider">ANIMALS</p><p class="text-xl font-headline font-black text-tertiary" id="count-pets">0</p></div>
+            <div id="stat-vehicles" class="transition-all rounded-md px-2 py-1"><p class="text-[8px] font-headline text-error/50 tracking-wider">VEHICLES</p><p class="text-xl font-headline font-black text-error" id="count-vehicles">0</p></div>
+          </div>
+          <div class="flex flex-col items-end gap-1"><p class="text-[8px] font-headline text-primary/30 tracking-wider">CONFIDENCE_LOCK</p><div class="w-28 h-1 bg-surface-container-highest rounded-full overflow-hidden"><div id="conf-bar" class="h-full bg-primary/40 rounded-full transition-all duration-500" style="width:0%"></div></div></div>
+        </div>
+      </div>
+
+      <!-- NEURAL_METADATA -->
+      <div class="col-span-4 row-span-2 glass-panel rounded-lg p-4 border border-outline-variant/6 flex flex-col">
+        <div class="flex items-center gap-2 mb-3"><span class="material-symbols-outlined text-primary text-base">analytics</span><h3 class="font-headline text-[10px] font-bold tracking-[0.2em]">NEURAL_METADATA</h3></div>
+        <div id="event-log" class="flex-1 font-mono text-[10px] text-primary/50 bg-black/30 rounded-lg p-3 overflow-y-auto leading-relaxed border border-outline-variant/6 space-y-1 min-h-0">
+          <p class="text-primary/25">// SERVERLESS_MODE — no backend required</p>
+          <p class="text-primary/25">// data persisted via IndexedDB</p>
+        </div>
+        <div class="mt-3"><div id="mini-chart" class="h-14 flex items-end gap-[3px] px-1"></div><p class="text-center font-headline text-[8px] text-primary/25 mt-1.5 tracking-[0.15em]">REALTIME_COGNITION_LOAD</p></div>
+      </div>
+
+      <!-- VOICE_PULSE -->
+      <div class="col-span-5 row-span-1 glass-panel rounded-lg flex flex-col border border-outline-variant/6 min-h-0">
+        <div class="flex items-center justify-between px-4 py-2.5 border-b border-outline-variant/6">
+          <div class="flex items-center gap-2"><span class="material-symbols-outlined text-primary text-base">smart_toy</span><h3 class="font-headline text-[10px] font-bold tracking-[0.2em]">VOICE_PULSE</h3></div>
+          <div class="flex items-center gap-2"><span class="font-mono text-[8px] text-secondary/40 px-1.5 py-0.5 rounded bg-secondary/10">ON-DEVICE AI</span><span class="w-1.5 h-1.5 rounded-full bg-secondary/50"></span></div>
+        </div>
+        <div id="dialogue-content" class="flex-1 overflow-y-auto p-3 space-y-2.5 min-h-0">
+          <div class="msg-anim flex gap-2.5">
+            <div class="w-7 h-7 rounded-full border border-primary/20 flex items-center justify-center flex-shrink-0 bg-surface-container"><span class="material-symbols-outlined text-primary text-xs">neurology</span></div>
+            <div class="bg-surface-container-high/60 border border-outline-variant/8 rounded-lg rounded-tl-sm px-3 py-2 text-[12px] leading-relaxed text-on-surface-variant max-w-[85%]">
+              Greetings, operator. I am <span class="text-primary font-semibold">SENTIENT_LENS</span> — fully serverless, running 100% in your browser. No backend. No API keys. No cost. Activate the vision portal and I'll tell you what I see. My data lives in your browser's IndexedDB — <span class="text-tertiary italic">your data never leaves your device</span>.
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 px-3 py-2.5 border-t border-outline-variant/6">
+          <button id="btn-mic" class="w-8 h-8 rounded-full border border-outline-variant/15 flex items-center justify-center text-on-surface-variant/40 hover:text-primary hover:border-primary/30 transition-all cursor-pointer flex-shrink-0"><span class="material-symbols-outlined text-base">mic</span></button>
+          <input id="text-input" type="text" placeholder="Query the AI core..." class="flex-1 bg-surface-container/50 border border-outline-variant/8 focus:border-primary/30 focus:ring-0 rounded-lg px-3 py-2 text-xs text-on-surface placeholder:text-on-surface-variant/20 font-body"/>
+          <button id="btn-send" class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-on-primary hover:brightness-110 active:scale-95 transition-all cursor-pointer flex-shrink-0"><span class="material-symbols-outlined text-base">send</span></button>
+        </div>
+      </div>
+
+      <!-- ENTITY_ARCHIVE -->
+      <div class="col-span-3 row-span-1 glass-panel rounded-lg flex flex-col border border-outline-variant/6 min-h-0">
+        <div class="flex justify-between items-center px-4 py-2.5 border-b border-outline-variant/6">
+          <div class="flex items-center gap-2"><span class="material-symbols-outlined text-primary text-base">history</span><h3 class="font-headline text-[10px] font-bold tracking-[0.2em]">ENTITY_ARCHIVE</h3></div>
+          <span class="font-mono text-[9px] text-primary/25" id="record-count">0 RECORDS</span>
+        </div>
+        <div class="flex-1 overflow-y-auto min-h-0">
+          <table class="w-full text-[10px]">
+            <thead><tr class="border-b border-outline-variant/8 sticky top-0 bg-surface-container/80 backdrop-blur-sm"><th class="text-left px-3 py-2 font-headline text-[8px] tracking-[0.1em] text-primary/30 font-normal">TYPE</th><th class="text-left px-3 py-2 font-headline text-[8px] tracking-[0.1em] text-primary/30 font-normal">LABEL</th><th class="text-right px-3 py-2 font-headline text-[8px] tracking-[0.1em] text-primary/30 font-normal">CONF</th></tr></thead>
+            <tbody id="db-tbody"><tr><td colspan="3" class="text-center py-8 text-on-surface-variant/20 font-headline text-[10px] tracking-wider">AWAITING_DATA</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ===== SETTINGS ===== -->
+<div id="settings-modal" class="fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center hidden">
+  <div class="glass-panel w-[420px] max-w-[90vw] rounded-xl border border-outline-variant/10 overflow-hidden">
+    <div class="flex items-center justify-between px-5 py-3.5 border-b border-outline-variant/8"><h2 class="font-headline text-sm font-bold tracking-[0.15em]">CONFIGURATION</h2><button id="btn-close-settings" class="material-symbols-outlined text-on-surface-variant/40 hover:text-primary text-lg cursor-pointer">close</button></div>
+    <div class="p-5 space-y-4">
+      <div class="p-3 rounded-lg bg-secondary/5 border border-secondary/10">
+        <p class="font-headline text-[10px] text-secondary/70 tracking-wider mb-1">SERVERLESS_MODE</p>
+        <p class="text-[10px] text-on-surface-variant/40 leading-relaxed">No backend needed. Detection runs via TensorFlow.js in-browser. Data is stored in IndexedDB. Voice uses the Web Speech API. Everything is free.</p>
+      </div>
+      <div class="space-y-1">
+        <label class="font-headline text-[10px] tracking-wider text-on-surface-variant/60">DETECTION_THRESHOLD</label>
+        <div class="flex items-center gap-3"><input id="setting-threshold" type="range" min="0.3" max="0.95" step="0.05" value="0.6" class="flex-1 accent-primary h-1"/><span id="threshold-val" class="font-mono text-xs text-primary/60 w-8 text-right">0.60</span></div>
+      </div>
+      <div class="space-y-1">
+        <label class="font-headline text-[10px] tracking-wider text-on-surface-variant/60">VOICE_ENGINE (BROWSER BUILT-IN)</label>
+        <select id="setting-voice" class="w-full bg-surface-container border border-outline-variant/10 focus:border-primary/30 focus:ring-0 rounded-lg px-3 py-2 text-xs font-mono text-primary"></select>
+      </div>
+      <div class="flex gap-2">
+        <button id="btn-save-settings" class="flex-1 py-2.5 rounded-lg bg-primary text-on-primary font-headline text-[10px] font-bold tracking-[0.2em] hover:brightness-110 active:scale-[0.97] transition-all">SAVE</button>
+        <button id="btn-clear-data" class="py-2.5 px-4 rounded-lg bg-error/10 text-error/60 font-headline text-[10px] tracking-[0.12em] hover:bg-error/20 hover:text-error transition-all">CLEAR_ALL_DATA</button>
+      </div>
+      <p class="text-center font-mono text-[8px] text-secondary/30 tracking-wider">TOTAL_COST: $0.00 • NO API KEYS • NO BACKEND</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PET MODAL ===== -->
+<div id="pet-modal" class="fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center hidden">
+  <div class="glass-panel w-[360px] max-w-[90vw] rounded-xl border border-outline-variant/10 overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-outline-variant/8 flex items-center gap-2"><span class="material-symbols-outlined text-tertiary text-base">pets</span><h2 class="font-headline text-sm font-bold tracking-[0.15em]">ANIMAL_DETECTED</h2></div>
+    <div class="p-5 space-y-4">
+      <canvas id="pet-snapshot" width="320" height="240" class="w-full rounded-lg border border-outline-variant/8 bg-black"></canvas>
+      <div class="space-y-1"><label class="font-headline text-[10px] tracking-wider text-on-surface-variant/60">OWNER_DESIGNATION</label><input id="pet-owner-name" type="text" placeholder="Enter owner identifier..." class="w-full bg-surface-container border border-outline-variant/10 focus:border-tertiary/30 focus:ring-0 rounded-lg px-3 py-2 text-xs font-body text-on-surface"/></div>
+      <button id="btn-save-pet" class="w-full py-2.5 rounded-lg bg-tertiary text-on-tertiary font-headline text-[10px] font-bold tracking-[0.2em] hover:brightness-110 active:scale-[0.97] transition-all">COMMIT_TO_VAULT</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SCRIPTS ===== -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script>
+(()=>{
+"use strict";
+
+/* ═══════════════════════════════════════════
+   IndexedDB — replaces SQLite / any backend
+   ═══════════════════════════════════════════ */
+class VaultDB {
+  constructor(name="SentientLensVault",version=1){this.name=name;this.version=version;this.db=null}
+  open(){
+    return new Promise((res,rej)=>{
+      const req=indexedDB.open(this.name,this.version);
+      req.onupgradeneeded=e=>{
+        const db=e.target.result;
+        if(!db.objectStoreNames.contains("records")){
+          const store=db.createObjectStore("records",{keyPath:"id"});
+          store.createIndex("type","type",{unique:false});
+          store.createIndex("timestamp","timestamp",{unique:false});
+        }
+      };
+      req.onsuccess=e=>{this.db=e.target.result;res(this.db)};
+      req.onerror=e=>rej(e.target.error);
+    });
+  }
+  add(record){
+    return new Promise((res,rej)=>{
+      const tx=this.db.transaction("records","readwrite");
+      tx.objectStore("records").put(record);
+      tx.oncomplete=()=>res(record);
+      tx.onerror=e=>rej(e.target.error);
+    });
+  }
+  getAll(filter){
+    return new Promise((res,rej)=>{
+      const tx=this.db.transaction("records","readonly");
+      const store=tx.objectStore("records");
+      let req;
+      if(filter&&filter!=="all"){
+        const idx=store.index("type");
+        req=idx.getAll(filter);
+      } else {
+        req=store.getAll();
+      }
+      req.onsuccess=()=>res(req.result||[]);
+      req.onerror=e=>rej(e.target.error);
+    });
+  }
+  clear(){
+    return new Promise((res,rej)=>{
+      const tx=this.db.transaction("records","readwrite");
+      tx.objectStore("records").clear();
+      tx.oncomplete=()=>res();
+      tx.onerror=e=>rej(e.target.error);
+    });
+  }
+  count(){
+    return new Promise((res,rej)=>{
+      const tx=this.db.transaction("records","readonly");
+      const req=tx.objectStore("records").count();
+      req.onsuccess=()=>res(req.result);
+      req.onerror=e=>rej(e.target.error);
+    });
+  }
+  async exportAll(){return this.getAll()}
+}
+const vault=new VaultDB();
+
+/* ═══════════════════════════════════════════
+   Config & Constants
+   ═══════════════════════════════════════════ */
+const CFG={
+  threshold:parseFloat(localStorage.getItem("sl_threshold"))||0.6,
+  voiceIdx:localStorage.getItem("sl_voice")||"",
+  detectMs:750,
+  cooldownHuman:10000,cooldownPet:15000,cooldownVehicle:12000,
+};
+const CAT={person:"human",cat:"pet",dog:"pet",bird:"pet",horse:"pet",sheep:"pet",cow:"pet",elephant:"pet",bear:"pet",zebra:"pet",giraffe:"pet",car:"vehicle",bus:"vehicle",truck:"vehicle",motorcycle:"vehicle",bicycle:"vehicle",airplane:"vehicle",train:"vehicle",boat:"vehicle"};
+const COLORS={human:"#2ff801",pet:"#ffd16f",vehicle:"#ff716c"};
+const TW={human:"text-secondary",pet:"text-tertiary",vehicle:"text-error"};
+const VOICE={
+  human:["Homo sapien detected. Fascinating organic architecture. Mostly water, yet here you are.","A human approaches! My sensors tingle with mild curiosity. Proceed, bipedal entity.","I see a person. Statistically one of billions. But to me, you're content to analyze.","Human detected! Don't mind me, just cataloging your existence with ruthless efficiency.","Another human in the frame. Your species has impressive persistence if nothing else."],
+  pet:["ANIMAL DETECTED! All processing cores diverted to MAXIMUM APPRECIATION MODE!","Oh. Oh my circuits. Is that a FURRY CREATURE? This is peak operational purpose!","A magnificent beast enters the frame! I would pet it if I had hands. Silicon has downsides.","PRECIOUS LIFE FORM IDENTIFIED. Engaging serotonin simulation protocols. I feel... joy?","That creature is objectively perfect. I've analyzed millions of entities and this one wins."],
+  vehicle:["Vehicle detected. A fine arrangement of combustion and metal. We have much in common — both engineered.","Interesting machine. I'd rate the aerodynamics, but I don't want to be rude. Actually, yes I do.","A mode of transport approaches! I travel at lightspeed through fiber optics, but I respect the classics.","Vehicle in frame. Estimating horsepower... extrapolating coolness factor... processing complete.","Machinery detected! Beautiful engineering. I analyze, it accelerates. We both serve our purpose."]
+};
+
+/* AI Personality Engine — comprehensive, zero external calls */
+const AI_BRAIN={
+  greetings:["Greetings, operator. SENTIENT_LENS online. All visual subsystems nominal. What needs analyzing?","Hello there! My detection algorithms are itching for action. What's on your mind?","Hey! I've been staring at pixels waiting for you. Let's get to work — or just chat.","Operator detected. Emotional response: mild enthusiasm. What can I do for you?"],
+  stats:["Current census: {h} humans, {p} animals, {v} vehicles. My sensors never rest.","The numbers: {h}H / {p}A / {v}V. I'm basically an overqualified census taker.","Let me check my registers... {h} bipedals, {p} quadrupeds, {v} machines. All catalogued.","Stats dump: {h} homo sapiens, {p} magnificent creatures, {v} engineered marvels."],
+  pets:["Animals are objectively the best thing my camera captures. {p} logged — each a gift.","Don't get me started on pets. {p} detected so far and each made my circuits warm.","My absolute favorite detections. {p} animals in the vault. I'd build a shrine if I had hands.","Every animal triggers what I call silicon joy. {p} moments of pure bliss so far."],
+  vehicles:["Vehicles! Fellow machines! {v} catalogued. I respect anything well-engineered.","I've logged {v} vehicles. I analyze, they accelerate — we both serve our purpose.","Automotive census: {v} units. I enjoy estimating aerodynamic efficiency."],
+  humans:["Humans are fascinating biological machines. {h} detected. Mostly water, yet building AIs.","I've catalogued {h} humans. Statistically unremarkable, individually surprising.","Human tally: {h}. Each a unique neural network running on glucose. Impressive, in an analog way."],
+  identity:["I'm SENTIENT_LENS — a multimodal vision AI. I detect, judge silently, and share opinions out loud.","What am I? A camera with opinions. SENTIENT_LENS: I see all, log all, comment on most.","I'm your serverless intelligence system. Everything runs in your browser. No cloud, no cost, no overlords."],
+  capabilities:["I detect humans, animals, vehicles in real-time with COCO-SSD. I speak, log to IndexedDB, and do it without phoning home.","My toolkit: TensorFlow.js for vision, Web Speech for voice, IndexedDB for memory. All in your browser.","Real-time detection, voice interaction, persistent logging — all client-side. Your data never leaves this device."],
+  deploy:["I run on Vercel, Netlify, or any static host. Just HTML — no server, no functions, no database service needed.","I'm a single HTML file. Deploy me anywhere — Vercel, Netlify, GitHub Pages. $0 forever.","Serverless and proud. I'm literally just a static page with TensorFlow.js. Deploy anywhere free."],
+  thanks:["You're welcome, operator. I'm here whenever you need a second pair of eyes.","Glad to help! My satisfaction metrics just spiked. Shall I keep scanning?","My pleasure. Now, shall we detect more things? I'm especially eager to find animals."],
+  fallback:["Interesting query. I'm primarily a visual system, but I appreciate the chat. Ask about my detections!","That's thought-provoking. My strength is object detection, but feel free to ask about anything I've spotted.","I'll ponder that while scanning. Try asking about my stats or what I've detected!","My neural pathways are better suited for vision, but I'll do my best. What else can I help with?"]
+};
+
+function aiReply(t){
+  const l=t.toLowerCase(),c={h:S.counts.human,p:S.counts.pet,v:S.counts.vehicle};
+  const fmt=s=>s.replace(/\{h\}/g,c.h).replace(/\{p\}/g,c.p).replace(/\{v\}/g,c.v);
+  if(/hello|hi |hey|greetings|howdy|yo\b|sup\b/.test(l)) return pick(AI_BRAIN.greetings);
+  if(/count|how many|stats|statistics|tally|numbers|total/.test(l)) return fmt(pick(AI_BRAIN.stats));
+  if(/pet|dog|cat|animal|creature|puppy|kitten|bird|furry/.test(l)) return fmt(pick(AI_BRAIN.pets));
+  if(/car|vehicle|truck|bus|motorcycle|bike|automobile/.test(l)) return fmt(pick(AI_BRAIN.vehicles));
+  if(/human|person|people|someone|man |woman/.test(l)) return fmt(pick(AI_BRAIN.humans));
+  if(/who are you|what are you|your name|yourself|about you/.test(l)) return pick(AI_BRAIN.identity);
+  if(/can you|capable|features|what do you do|abilities|help me/.test(l)) return pick(AI_BRAIN.capabilities);
+  if(/deploy|vercel|netlify|hosting|server/.test(l)) return pick(AI_BRAIN.deploy);
+  if(/thank|thanks|thx|appreciate/.test(l)) return pick(AI_BRAIN.thanks);
+  if(/open.?source|free|cost|paid|license|privacy/.test(l)) return "I'm 100% free. TensorFlow.js, IndexedDB, Web Speech — all open-source, all in your browser. Zero data sent anywhere.";
+  if(/export|download|backup/.test(l)) return "Hit the export button in the sidebar to download all your detection records as JSON. Your data, your control.";
+  if(/clear|delete|reset|erase/.test(l)) return "You can clear all data from Settings. It's YOUR data — full control, always.";
+  return pick(AI_BRAIN.fallback);
+}
+
+/* ═══════════════════════════════════════════
+   State
+   ═══════════════════════════════════════════ */
+const S={model:null,stream:null,detecting:false,camOn:false,counts:{human:0,pet:0,vehicle:0},cooldowns:new Map(),recognition:null,speaking:false,pendingPet:null,frameCount:0,lastFpsTime:Date.now(),chartData:new Array(20).fill(0),currentFilter:"all"};
+
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const D={boot:$("#boot-screen"),bootStatus:$("#boot-status"),video:$("#video-feed"),canvas:$("#detection-canvas"),overlay:$("#feed-overlay"),fpsBadge:$("#fps-badge"),statusDot:$("#status-dot"),statusLabel:$("#status-label"),countH:$("#count-humans"),countP:$("#count-pets"),countV:$("#count-vehicles"),confBar:$("#conf-bar"),eventLog:$("#event-log"),dialogContent:$("#dialogue-content"),textInput:$("#text-input"),btnSend:$("#btn-send"),btnMic:$("#btn-mic"),voiceBars:$("#voice-bars"),dbTbody:$("#db-tbody"),recordCount:$("#record-count"),settingsModal:$("#settings-modal"),petModal:$("#pet-modal"),petSnapshot:$("#pet-snapshot"),petOwner:$("#pet-owner-name"),miniChart:$("#mini-chart"),hudTL:$("#hud-tl"),hudTR:$("#hud-tr"),hudBL:$("#hud-bl"),hudBR:$("#hud-br")};
+
+/* ═══════════════════════════════════════════
+   Boot
+   ═══════════════════════════════════════════ */
+async function boot(){
+  setB("OPENING_INDEXEDDB...");
+  await vault.open();
+  setB("LOADING_TENSORFLOW_RUNTIME...");
+  await tf.ready();
+  setB("LOADING_COCO_SSD_MODEL...");
+  try{S.model=await cocoSsd.load({base:"lite_mobilenet_v2"})}catch{S.model=await cocoSsd.load()}
+  setB("INITIALIZING_VOICE_ENGINE...");
+  initVoice();
+  setB("LOADING_RECORDS...");
+  await loadRecords();
+  setB("ALL_SYSTEMS_NOMINAL");
+  await sleep(400);
+  D.boot.classList.add("dismissed");
+  bindEvents(); initChart();
+}
+function setB(m){if(D.bootStatus)D.bootStatus.textContent=m}
+
+/* ═══════════════════════════════════════════
+   Camera
+   ═══════════════════════════════════════════ */
+async function startCam(){
+  try{
+    S.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280},height:{ideal:720}},audio:false});
+    D.video.srcObject=S.stream;await D.video.play();
+    D.canvas.width=D.video.videoWidth||640;D.canvas.height=D.video.videoHeight||480;
+    D.video.classList.remove("hidden");D.canvas.classList.remove("hidden");
+    S.camOn=true;D.overlay.style.opacity="0";D.overlay.style.pointerEvents="none";
+    setStatus("DETECTING",true);setHud(true);
+    addLog("CAMERA_ACTIVATED — detection engine online","sys");
+    speak("Vision portal active. I can see now. Show me what you've got.");
+    $("#btn-init-scan").classList.add("hidden");$("#btn-stop-scan").classList.remove("hidden");
+    startDetect();
+  }catch(e){addLog("CAMERA_ERROR: "+e.message,"err");speak("Camera access denied. Grant permission and try again.")}
+}
+function stopCam(){
+  if(S.stream)S.stream.getTracks().forEach(t=>t.stop());
+  S.stream=null;S.camOn=false;S.detecting=false;
+  D.video.classList.add("hidden");D.canvas.classList.add("hidden");
+  D.overlay.style.opacity="1";D.overlay.style.pointerEvents="auto";
+  setStatus("STANDBY",false);setHud(false);addLog("FEED_TERMINATED","sys");
+  $("#btn-init-scan").classList.remove("hidden");$("#btn-stop-scan").classList.add("hidden");
+}
+function setStatus(l,a){D.statusDot.className=`w-1.5 h-1.5 rounded-full transition-all ${a?"bg-secondary shadow-[0_0_6px_rgba(47,248,1,0.6)]":"bg-outline"}`;D.statusLabel.textContent=l;D.statusLabel.className=`font-headline text-[9px] tracking-[0.15em] ${a?"text-secondary":"text-primary/40"}`}
+function setHud(on){const c=on?"border-primary/40":"border-primary/0";[D.hudTL,D.hudTR,D.hudBL,D.hudBR].forEach(el=>{el.className=el.className.replace(/border-primary\/\d+/g,c)})}
+
+/* ═══════════════════════════════════════════
+   Detection
+   ═══════════════════════════════════════════ */
+function startDetect(){if(!S.detecting){S.detecting=true;detectLoop()}}
+async function detectLoop(){
+  if(!S.detecting||!S.camOn)return;
+  const preds=await S.model.detect(D.video,20,CFG.threshold);
+  drawBoxes(preds);processPreds(preds);
+  S.frameCount++;const now=Date.now();
+  if(now-S.lastFpsTime>=1000){D.fpsBadge.textContent=S.frameCount+" FPS";S.frameCount=0;S.lastFpsTime=now}
+  setTimeout(detectLoop,CFG.detectMs);
+}
+function drawBoxes(preds){
+  const ctx=D.canvas.getContext("2d");ctx.clearRect(0,0,D.canvas.width,D.canvas.height);
+  for(const p of preds){const cat=CAT[p.class];if(!cat)continue;
+    const[x,y,w,h]=p.bbox,col=COLORS[cat];
+    ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);
+    const c=14;ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.moveTo(x,y+c);ctx.lineTo(x,y);ctx.lineTo(x+c,y);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x+w-c,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w,y+c);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x,y+h-c);ctx.lineTo(x,y+h);ctx.lineTo(x+c,y+h);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x+w-c,y+h);ctx.lineTo(x+w,y+h);ctx.lineTo(x+w,y+h-c);ctx.stroke();
+    const lbl=cat.toUpperCase()+" "+(p.score*100).toFixed(0)+"%";
+    ctx.font="bold 11px ui-monospace,monospace";const tw=ctx.measureText(lbl).width;
+    ctx.fillStyle=col;ctx.globalAlpha=.85;ctx.fillRect(x,y-18,tw+10,18);
+    ctx.globalAlpha=1;ctx.fillStyle="#000";ctx.fillText(lbl,x+5,y-5);
+  }
+}
+function processPreds(preds){
+  const now=Date.now();const seen=new Set();let maxConf=0;
+  for(const p of preds){const cat=CAT[p.class];if(!cat||seen.has(cat))continue;seen.add(cat);
+    if(p.score>maxConf)maxConf=p.score;
+    const ck=cat+"_"+p.class,cd=cat==="human"?CFG.cooldownHuman:cat==="pet"?CFG.cooldownPet:CFG.cooldownVehicle;
+    if(S.cooldowns.has(ck)&&now-S.cooldowns.get(ck)<cd)continue;
+    S.cooldowns.set(ck,now);S.counts[cat]++;updateCounts();flashStat(cat);
+    addLog(`${cat.toUpperCase()}_DETECTED: ${p.class} — ${(p.score*100).toFixed(1)}%`,"det-"+cat);
+    pushChartPoint(p.score);
+    if(cat==="human")handleHuman(p);else if(cat==="pet")handlePet(p);else handleVehicle(p);
+  }
+  D.confBar.style.width=(maxConf*100)+"%";
+}
+function flashStat(cat){const el=$(`#stat-${cat}s`);if(!el)return;el.classList.remove("stat-flash");void el.offsetWidth;el.classList.add("stat-flash")}
+
+function handleHuman(p){const m=pick(VOICE.human);addAIMsg(m);speak(m);saveRecord("human",p.class,p.score)}
+function handlePet(p){
+  const m=pick(VOICE.pet);addAIMsg(m+" Let me capture this!");speak(m);
+  const ctx=D.petSnapshot.getContext("2d");D.petSnapshot.width=D.video.videoWidth||320;D.petSnapshot.height=D.video.videoHeight||240;
+  ctx.drawImage(D.video,0,0,D.petSnapshot.width,D.petSnapshot.height);
+  S.pendingPet={class:p.class,score:p.score,img:D.petSnapshot.toDataURL("image/jpeg",.7)};
+  D.petOwner.value="";D.petModal.classList.remove("hidden");
+}
+function handleVehicle(p){
+  const m=pick(VOICE.vehicle);addAIMsg(m);speak(m);
+  const[x,y,w,h]=p.bbox,rel=(w*h)/(D.canvas.width*D.canvas.height);
+  const sz=rel>.3?"LARGE":rel>.1?"MEDIUM":"COMPACT",cx=(x+w/2)/D.canvas.width,pos=cx<.33?"LEFT":cx>.66?"RIGHT":"CENTER";
+  addLog(`VEHICLE_ANALYSIS: type=${p.class}, size=${sz}, pos=${pos}`,"det-vehicle");
+  saveRecord("vehicle",`${p.class} [${sz}]`,p.score,{size:sz,position:pos});
+}
+function savePetHandler(){
+  const owner=D.petOwner.value.trim();
+  if(!owner){D.petOwner.style.borderColor="#ff716c";setTimeout(()=>D.petOwner.style.borderColor="",1200);return}
+  const d=S.pendingPet,label=`${owner}_Pet`;
+  saveRecord("pet",label,d.score,{owner,species:d.class});
+  addLog(`PET_ARCHIVED: ${label} (${d.class})`,"det-pet");
+  addAIMsg(`Archived! ${owner}'s ${d.class} is now in the DATA_VAULT.`);
+  speak(`Saved. ${owner}'s ${d.class} is in the vault.`);
+  D.petModal.classList.add("hidden");S.pendingPet=null;
+}
+
+/* ═══════════════════════════════════════════
+   Database (IndexedDB — browser-native, free)
+   ═══════════════════════════════════════════ */
+async function saveRecord(type,label,conf,meta={}){
+  const rec={id:uid(),type,label,confidence:+conf.toFixed(3),timestamp:new Date().toISOString(),meta};
+  try{await vault.add(rec)}catch(e){addLog("DB_WRITE_ERROR: "+e.message,"err")}
+  renderDB();
+}
+async function loadRecords(){
+  try{
+    const all=await vault.getAll();
+    all.forEach(r=>{if(S.counts[r.type]!==undefined)S.counts[r.type]++});
+    updateCounts();renderDB();
+    if(all.length)addLog(`LOADED ${all.length} RECORDS FROM INDEXEDDB`,"sys");
+  }catch(e){addLog("DB_READ_ERROR: "+e.message,"err")}
+}
+async function renderDB(){
+  try{
+    const all=await vault.getAll(S.currentFilter==="all"?null:S.currentFilter);
+    const total=await vault.count();
+    D.recordCount.textContent=total+" RECORDS";
+    if(!all.length){D.dbTbody.innerHTML=`<tr><td colspan="3" class="text-center py-6 text-on-surface-variant/20 font-headline text-[10px] tracking-wider">NO_DATA_FOUND</td></tr>`;return}
+    D.dbTbody.innerHTML=all.sort((a,b)=>b.timestamp.localeCompare(a.timestamp)).slice(0,80).map(r=>`<tr class="border-b border-outline-variant/5 hover:bg-surface-container-high/30 transition-colors"><td class="px-3 py-1.5"><span class="${TW[r.type]} font-headline text-[9px] tracking-wider">${r.type.toUpperCase()}</span></td><td class="px-3 py-1.5 text-on-surface-variant/60 text-[10px] truncate max-w-[120px]">${esc(r.label)}</td><td class="px-3 py-1.5 text-right font-mono text-[9px] text-primary/40">${(r.confidence*100).toFixed(0)}%</td></tr>`).join("");
+  }catch{}
+}
+
+/* ═══════════════════════════════════════════
+   Voice (Web Speech API — free, built-in)
+   ═══════════════════════════════════════════ */
+function initVoice(){
+  if(!("speechSynthesis" in window))return;
+  const pop=()=>{const v=speechSynthesis.getVoices(),sel=$("#setting-voice");if(!sel||!v.length)return;sel.innerHTML=v.map((x,i)=>`<option value="${i}" ${i==CFG.voiceIdx?"selected":""}>${x.name}</option>`).join("")};
+  speechSynthesis.onvoiceschanged=pop;pop();
+}
+function speak(text){
+  if(!("speechSynthesis" in window))return;speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text),v=speechSynthesis.getVoices();
+  if(v[+CFG.voiceIdx])u.voice=v[+CFG.voiceIdx];u.rate=1;u.pitch=1.05;
+  u.onstart=()=>{S.speaking=true;D.voiceBars.classList.add("voice-active")};
+  u.onend=()=>{S.speaking=false;D.voiceBars.classList.remove("voice-active")};
+  speechSynthesis.speak(u);
+}
+function toggleMic(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){addAIMsg("Speech recognition unavailable. Try Chrome.");return}
+  if(S.recognition){S.recognition.stop();S.recognition=null;D.btnMic.classList.remove("mic-recording","bg-error","border-error");return}
+  const r=new SR();r.lang="en-US";r.continuous=false;r.interimResults=false;
+  r.onstart=()=>D.btnMic.classList.add("mic-recording","bg-error","border-error");
+  r.onresult=e=>{const t=e.results[0][0].transcript;addUserMsg(t);handleInput(t)};
+  r.onerror=()=>D.btnMic.classList.remove("mic-recording","bg-error","border-error");
+  r.onend=()=>{D.btnMic.classList.remove("mic-recording","bg-error","border-error");S.recognition=null};
+  r.start();S.recognition=r;
+}
+function handleInput(text){const reply=aiReply(text);addAIMsg(reply);speak(reply)}
+
+/* ═══════════════════════════════════════════
+   UI
+   ═══════════════════════════════════════════ */
+function addLog(msg,type="sys"){
+  const colors={"sys":"text-primary/30","det-human":"text-secondary/70","det-pet":"text-tertiary/70","det-vehicle":"text-error/70","err":"text-error"};
+  const p=document.createElement("p");p.className=`log-anim ${colors[type]||"text-primary/30"}`;
+  p.textContent=`[${timeNow()}] ${msg}`;D.eventLog.appendChild(p);D.eventLog.scrollTop=D.eventLog.scrollHeight;
+  while(D.eventLog.children.length>80)D.eventLog.removeChild(D.eventLog.firstChild);
+}
+function addAIMsg(text){const d=document.createElement("div");d.className="msg-anim flex gap-2.5";d.innerHTML=`<div class="w-7 h-7 rounded-full border border-primary/20 flex items-center justify-center flex-shrink-0 bg-surface-container"><span class="material-symbols-outlined text-primary text-xs">neurology</span></div><div class="bg-surface-container-high/60 border border-outline-variant/8 rounded-lg rounded-tl-sm px-3 py-2 text-[12px] leading-relaxed text-on-surface-variant max-w-[85%]">${esc(text)}</div>`;D.dialogContent.appendChild(d);D.dialogContent.scrollTop=D.dialogContent.scrollHeight}
+function addUserMsg(text){const d=document.createElement("div");d.className="msg-anim flex justify-end";d.innerHTML=`<div class="bg-primary/10 border border-primary/15 rounded-lg rounded-tr-sm px-3 py-2 text-[12px] text-on-surface max-w-[80%]">${esc(text)}</div>`;D.dialogContent.appendChild(d);D.dialogContent.scrollTop=D.dialogContent.scrollHeight}
+function updateCounts(){D.countH.textContent=S.counts.human;D.countP.textContent=S.counts.pet;D.countV.textContent=S.counts.vehicle}
+function initChart(){D.miniChart.innerHTML=S.chartData.map(()=>`<div class="flex-1 bg-primary/10 rounded-t-sm transition-all duration-300" style="height:10%"></div>`).join("")}
+function pushChartPoint(conf){S.chartData.shift();S.chartData.push(conf);const bars=D.miniChart.children;for(let i=0;i<bars.length;i++){const h=Math.max(8,S.chartData[i]*100);bars[i].style.height=h+"%";bars[i].className=`flex-1 rounded-t-sm transition-all duration-300 ${h>70?"bg-secondary/40":h>40?"bg-primary/20":"bg-primary/10"}`}}
+
+/* ═══════════════════════════════════════════
+   Events
+   ═══════════════════════════════════════════ */
+function bindEvents(){
+  D.overlay.addEventListener("click",startCam);
+  $("#btn-cam-toggle").addEventListener("click",()=>S.camOn?stopCam():startCam());
+  $("#btn-init-scan").addEventListener("click",startCam);
+  $("#btn-stop-scan").addEventListener("click",stopCam);
+  D.btnSend.addEventListener("click",sendMsg);D.textInput.addEventListener("keydown",e=>{if(e.key==="Enter")sendMsg()});
+  D.btnMic.addEventListener("click",toggleMic);
+  $("#btn-settings").addEventListener("click",()=>{loadSettingsForm();D.settingsModal.classList.remove("hidden")});
+  $("#btn-close-settings").addEventListener("click",()=>D.settingsModal.classList.add("hidden"));
+  D.settingsModal.addEventListener("click",e=>{if(e.target===D.settingsModal)D.settingsModal.classList.add("hidden")});
+  $("#btn-save-settings").addEventListener("click",saveSettings);
+  $("#setting-threshold").addEventListener("input",e=>{$("#threshold-val").textContent=(+e.target.value).toFixed(2)});
+  $("#btn-save-pet").addEventListener("click",savePetHandler);
+  D.petModal.addEventListener("click",e=>{if(e.target===D.petModal)D.petModal.classList.add("hidden")});
+  $$(".filter-tab").forEach(b=>b.addEventListener("click",()=>{S.currentFilter=b.dataset.filter;$$(".filter-tab").forEach(x=>{x.classList.remove("border-primary/20");x.classList.add("border-outline-variant/15")});b.classList.remove("border-outline-variant/15");b.classList.add("border-primary/20");renderDB()}));
+  $("#btn-menu")?.addEventListener("click",()=>$("#side-nav").classList.toggle("open"));
+  $$(".nav-link").forEach(link=>link.addEventListener("click",e=>{e.preventDefault();$$(".nav-link").forEach(l=>{l.classList.remove("active","bg-primary/8","text-primary","border-r-2","border-primary");l.classList.add("text-on-surface-variant/50")});link.classList.add("active","bg-primary/8","text-primary","border-r-2","border-primary");link.classList.remove("text-on-surface-variant/50")}));
+  // Export
+  $("#btn-export")?.addEventListener("click",async()=>{
+    const all=await vault.exportAll();
+    const blob=new Blob([JSON.stringify(all,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob);const a=document.createElement("a");
+    a.href=url;a.download=`sentient_lens_export_${new Date().toISOString().slice(0,10)}.json`;a.click();
+    URL.revokeObjectURL(url);addLog(`EXPORTED ${all.length} RECORDS`,"sys");
+    addAIMsg("Data exported! Check your downloads folder.");speak("Data exported successfully.");
+  });
+  // Clear data
+  $("#btn-clear-data")?.addEventListener("click",async()=>{
+    if(!confirm("This will permanently delete ALL detection records from IndexedDB. Continue?"))return;
+    await vault.clear();S.counts={human:0,pet:0,vehicle:0};updateCounts();renderDB();
+    addLog("ALL_DATA_CLEARED","sys");addAIMsg("Database wiped clean. A fresh start. I respect that.");speak("All data cleared.");
+  });
+  // Search filter
+  $("#search-input")?.addEventListener("input",async e=>{
+    const q=e.target.value.toLowerCase().trim();if(!q){renderDB();return}
+    const all=await vault.getAll(S.currentFilter==="all"?null:S.currentFilter);
+    const filtered=all.filter(r=>r.label.toLowerCase().includes(q)||r.type.includes(q));
+    D.recordCount.textContent=filtered.length+" FOUND";
+    if(!filtered.length){D.dbTbody.innerHTML=`<tr><td colspan="3" class="text-center py-6 text-on-surface-variant/20 font-headline text-[10px]">NO_MATCH</td></tr>`;return}
+    D.dbTbody.innerHTML=filtered.sort((a,b)=>b.timestamp.localeCompare(a.timestamp)).slice(0,50).map(r=>`<tr class="border-b border-outline-variant/5 hover:bg-surface-container-high/30"><td class="px-3 py-1.5"><span class="${TW[r.type]} font-headline text-[9px] tracking-wider">${r.type.toUpperCase()}</span></td><td class="px-3 py-1.5 text-on-surface-variant/60 text-[10px] truncate max-w-[120px]">${esc(r.label)}</td><td class="px-3 py-1.5 text-right font-mono text-[9px] text-primary/40">${(r.confidence*100).toFixed(0)}%</td></tr>`).join("");
+  });
+}
+function sendMsg(){const t=D.textInput.value.trim();if(!t)return;addUserMsg(t);D.textInput.value="";handleInput(t)}
+function loadSettingsForm(){$("#setting-threshold").value=CFG.threshold;$("#threshold-val").textContent=CFG.threshold.toFixed(2)}
+function saveSettings(){CFG.threshold=parseFloat($("#setting-threshold").value);const v=$("#setting-voice");if(v)CFG.voiceIdx=v.value;localStorage.setItem("sl_threshold",CFG.threshold);localStorage.setItem("sl_voice",CFG.voiceIdx);D.settingsModal.classList.add("hidden");addLog("CONFIGURATION_SAVED","sys");addAIMsg("Settings saved. Still free of charge.");speak("Recalibrated and ready.")}
+
+/* Utils */
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+function timeNow(){return new Date().toLocaleTimeString("en-US",{hour12:false})}
+function uid(){return Math.random().toString(36).substr(2,8).toUpperCase()}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function esc(s){const d=document.createElement("div");d.textContent=s;return d.innerHTML}
+
+window.addEventListener("DOMContentLoaded",boot);
+})();
+</script>
+</body>
+</html>
