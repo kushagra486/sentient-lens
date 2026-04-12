@@ -9,6 +9,8 @@ Real-time browser-based object detection with AI voice, persistent storage, and 
 ![Cost: Free](https://img.shields.io/badge/Cost-%240-brightgreen)
 ![Hosting: GitHub Pages](https://img.shields.io/badge/Hosting-GitHub_Pages-blue)
 
+
+WEB LINK-https://kushagra486.github.io/sentient-lens/
 ---
 
 ## Deploy in 3 Steps
